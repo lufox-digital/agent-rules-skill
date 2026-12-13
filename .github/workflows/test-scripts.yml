@@ -35,6 +35,6 @@ jobs:
       # the author's machine and CI stayed green without it — a test that
       # exists but never runs reads as coverage while enforcing nothing.
       check-cmd: >-
-        for t in skills/agent-rules/scripts/tests/*.sh; do
+        for t in skills/agent-rules/scripts/tests/*.sh tests/*.sh; do
           echo "── $t"; bash "$t" || exit 1;
         done
