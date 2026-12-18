@@ -1,6 +1,6 @@
 {
   "name": "agent-rules",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "description": "Generate and maintain AGENTS.md, copilot-instructions.md, and other agent rule files",
   "author": {
     "name": "Lufox Digital GmbH",
