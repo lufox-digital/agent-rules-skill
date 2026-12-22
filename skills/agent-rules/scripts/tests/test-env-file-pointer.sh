@@ -24,31 +24,32 @@ scope_dir() {
 
 # project <name> <manifest file> <manifest content> <source extension>
 project() {
-    local dir="$WORK/$1" scope i
-    scope=$(scope_dir "$1")
+    local name="$1" manifest="$2" content="$3" extension="$4" dir scope i
+    dir="$WORK/$name"
+    scope=$(scope_dir "$name")
     mkdir -p "$dir/$scope"
-    printf '%s\n' "$3" > "$dir/$2"
+    printf '%s\n' "$content" > "$dir/$manifest"
     for i in 1 2 3 4 5 6; do
-        printf '\n' > "$dir/$scope/module$i.$4"
+        printf '\n' > "$dir/$scope/module$i.$extension"
     done
     git -C "$dir" init -q
 }
 
 # line <name>: the environment line of the generated scoped AGENTS.md
 line() {
-    local scoped
-    scoped="$WORK/$1/$(scope_dir "$1")/AGENTS.md"
-    bash "$SCRIPTS_DIR/generate-agents.sh" "$WORK/$1" --no-symlinks --force >/dev/null 2>&1 \
-        || fail "generate-agents.sh failed for '$1'"
-    [ -f "$scoped" ] || fail "'$1' got no scoped AGENTS.md"
+    local name="$1" scoped
+    scoped="$WORK/$name/$(scope_dir "$name")/AGENTS.md"
+    bash "$SCRIPTS_DIR/generate-agents.sh" "$WORK/$name" --no-symlinks --force >/dev/null 2>&1 \
+        || fail "generate-agents.sh failed for '$name'"
+    [[ -f "$scoped" ]] || fail "'$name' got no scoped AGENTS.md"
     grep -E '^- Environment[^:]*: See ' "$scoped" || true
 }
 
 # expect <name> <wanted line, empty for none>
 expect() {
-    local got
-    got=$(line "$1")
-    [ "$got" = "$2" ] || fail "'$1': expected '$2', got '$got'"
+    local name="$1" wanted="$2" got
+    got=$(line "$name")
+    [[ "$got" == "$wanted" ]] || fail "'$name': expected '$wanted', got '$got'"
 }
 
 PYPROJECT='[project]
@@ -67,12 +68,13 @@ GOMOD='module example.org/sample
 go 1.24'
 
 fixtures() {
-    project "$1-python" pyproject.toml "$PYPROJECT" py
-    project "$1-uv" pyproject.toml "$UV_PYPROJECT" py
-    project "$1-node" package.json "$PACKAGE" ts
-    project "$1-react" package.json "$REACT" tsx
-    project "$1-php" composer.json "$COMPOSER" php
-    project "$1-go" go.mod "$GOMOD" go
+    local prefix="$1"
+    project "$prefix-python" pyproject.toml "$PYPROJECT" py
+    project "$prefix-uv" pyproject.toml "$UV_PYPROJECT" py
+    project "$prefix-node" package.json "$PACKAGE" ts
+    project "$prefix-react" package.json "$REACT" tsx
+    project "$prefix-php" composer.json "$COMPOSER" php
+    project "$prefix-go" go.mod "$GOMOD" go
 }
 KINDS="python uv node react php go"
 

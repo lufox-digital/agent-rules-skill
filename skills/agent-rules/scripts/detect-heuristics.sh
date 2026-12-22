@@ -15,7 +15,7 @@ output=""
 
 # Check for env file patterns
 for env_file in .env.example .env.sample; do
-    if [ -f "$env_file" ]; then
+    if [[ -f "$env_file" ]]; then
         output="$output| Adding env var | Add to \`$env_file\` first |\n"
         break
     fi

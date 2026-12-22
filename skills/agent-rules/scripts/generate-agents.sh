@@ -1693,8 +1693,8 @@ else
                 for file in .env.example .env.sample .env.dist .env; do
                     path="${dir%/}/$file"
                     path="${path#./}"
-                    [ -f "$path" ] || continue
-                    if [ "$file" = .env ] && ! project_git ls-files --error-unmatch -- "$path" >/dev/null 2>&1; then
+                    [[ -f "$path" ]] || continue
+                    if [[ "$file" == .env ]] && ! project_git ls-files --error-unmatch -- "$path" >/dev/null 2>&1; then
                         continue
                     fi
                     echo "See $path"
@@ -2515,7 +2515,7 @@ else
                     scope_vars[PACKAGE_MANAGER_LINE]="- Package manager: ${scope_vars[PACKAGE_MANAGER]}"
                 [ -n "${scope_vars[VENV_CMD]:-}" ] && \
                     scope_vars[VENV_LINE]="- Virtual env: \`${scope_vars[VENV_CMD]}\`"
-                [ -n "${scope_vars[ENV_VARS]:-}" ] && \
+                [[ -n "${scope_vars[ENV_VARS]:-}" ]] && \
                     scope_vars[ENV_VARS_LINE]="- Environment: ${scope_vars[ENV_VARS]}"
 
                 # Build command table lines
