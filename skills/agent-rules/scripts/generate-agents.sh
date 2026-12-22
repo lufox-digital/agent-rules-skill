@@ -1598,7 +1598,7 @@ else
         [ -z "$SCOPE_COMMANDS" ] && SCOPE_COMMANDS="$COMMANDS"
 
         # Prepare scoped template variables
-        declare -A scope_vars
+        declare -A scope_vars=()
         scope_vars[TIMESTAMP]=$(get_timestamp)
         scope_vars[SCOPE_NAME]=$(basename "$SCOPE_PATH")
         scope_vars[SCOPE_DESCRIPTION]=$(get_scope_description "$SCOPE_TYPE")

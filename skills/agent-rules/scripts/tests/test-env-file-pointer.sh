@@ -104,6 +104,17 @@ printf 'A=1\n' > "$WORK/nested/src/.env.sample"
 expect nested "- Environment variables: See src/.env.sample"
 pass "the file of the scope comes before the file of the project root"
 
+project two-go go.mod "$GOMOD" go
+mkdir "$WORK/two-go/pkg"
+cp "$WORK/two-go/internal"/*.go "$WORK/two-go/pkg/"
+printf 'A=1\n' > "$WORK/two-go/internal/.env.sample"
+expect two-go "- Environment variables: See internal/.env.sample"
+[[ -f "$WORK/two-go/pkg/AGENTS.md" ]] || fail "'two-go' got no pkg/AGENTS.md"
+if grep -q 'Environment variables' "$WORK/two-go/pkg/AGENTS.md"; then
+    fail "pkg/AGENTS.md names the environment file of internal/"
+fi
+pass "a scope does not inherit the file of the scope before it"
+
 project private pyproject.toml "$PYPROJECT" py
 printf 'TOKEN=x\n' > "$WORK/private/.env"
 expect private ""
