@@ -30,7 +30,7 @@ Backend services (TypeScript/Node.js)
 - Install: `pnpm install`
 - Node version: >=20.0.0
 - Package manager: pnpm
-- Environment variables: See .env or .env.example
+- Environment variables: See .env.example
 <!-- AGENTS-GENERATED:END setup -->
 
 <!-- AGENTS-GENERATED:START commands -->

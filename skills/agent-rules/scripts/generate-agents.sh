@@ -25,6 +25,8 @@ source "$SCRIPT_DIR/lib/template.sh"
 source "$SCRIPT_DIR/lib/summary.sh"
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/lib/config-root.sh"
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/lib/git.sh"
 
 # Default options
 PROJECT_DIR="${1:-.}"
@@ -1596,7 +1598,7 @@ else
         [ -z "$SCOPE_COMMANDS" ] && SCOPE_COMMANDS="$COMMANDS"
 
         # Prepare scoped template variables
-        declare -A scope_vars
+        declare -A scope_vars=()
         scope_vars[TIMESTAMP]=$(get_timestamp)
         scope_vars[SCOPE_NAME]=$(basename "$SCOPE_PATH")
         scope_vars[SCOPE_DESCRIPTION]=$(get_scope_description "$SCOPE_TYPE")
@@ -1681,13 +1683,34 @@ else
             echo -e "$result"
         }
 
+        # env_file_pointer [dir...]: "See <file>" for the environment file the
+        # project ships, nothing when it ships none. The directories are tried
+        # in order, the project root last. An untracked .env exists only in
+        # this checkout, so it is not named.
+        env_file_pointer() {
+            local dir file path
+            for dir in "$@" .; do
+                for file in .env.example .env.sample .env.dist .env; do
+                    path="${dir%/}/$file"
+                    path="${path#./}"
+                    [[ -f "$path" ]] || continue
+                    if [[ "$file" == .env ]] && ! project_git ls-files --error-unmatch -- "$path" >/dev/null 2>&1; then
+                        continue
+                    fi
+                    echo "See $path"
+                    return 0
+                done
+            done
+            return 0
+        }
+
         # Language-specific variables
         case "$SCOPE_TYPE" in
             "backend-go")
                 scope_vars[GO_VERSION]="$VERSION"
                 scope_vars[GO_MINOR_VERSION]=$(echo "$VERSION" | cut -d. -f2)
                 scope_vars[GO_TOOLS]="golangci-lint, gofmt"
-                scope_vars[ENV_VARS]="See .env.example"
+                scope_vars[ENV_VARS]=$(env_file_pointer "$SCOPE_PATH")
                 set_scope_if_present BUILD_CMD "$(echo "$SCOPE_COMMANDS" | jq -r '.build // empty')"
 
                 # Build whole-line placeholders for setup section
@@ -1722,7 +1745,7 @@ else
                 FRAMEWORK=$(echo "$PROJECT_INFO" | jq -r '.framework')
                 scope_vars[FRAMEWORK]="$FRAMEWORK"
                 scope_vars[PHP_EXTENSIONS]="json, mbstring, xml"
-                scope_vars[ENV_VARS]="See .env.example"
+                scope_vars[ENV_VARS]=$(env_file_pointer "$SCOPE_PATH")
                 scope_vars[PHPSTAN_LEVEL]="10"
                 set_scope_if_present BUILD_CMD "$(echo "$SCOPE_COMMANDS" | jq -r '.build // empty')"
 
@@ -1963,7 +1986,7 @@ else
             "backend-python")
                 scope_vars[PYTHON_VERSION]="$VERSION"
                 scope_vars[PACKAGE_MANAGER]=$(echo "$PROJECT_INFO" | jq -r '.package_manager')
-                scope_vars[ENV_VARS]="See .env or .env.example"
+                scope_vars[ENV_VARS]=$(env_file_pointer "$SCOPE_PATH")
                 # Populate all command variables from scope-local extraction
                 set_scope_if_present INSTALL_CMD "$(echo "$SCOPE_COMMANDS" | jq -r '.install // empty')"
                 set_scope_if_present TYPECHECK_CMD "$(echo "$SCOPE_COMMANDS" | jq -r '.typecheck // empty')"
@@ -2021,7 +2044,7 @@ else
 
                 # Package manager from scope's config root
                 scope_vars[PACKAGE_MANAGER]=$(detect_node_package_manager "$SCOPE_PATH")
-                scope_vars[ENV_VARS]="See .env or .env.example"
+                scope_vars[ENV_VARS]=$(env_file_pointer "$SCOPE_PATH" "$_node_config_root")
 
                 # Extract commands using Node-specific extraction from config root
                 _node_commands=$("$SCRIPT_DIR/extract-commands.sh" "$_node_config_root" node 2>/dev/null || echo '{}')
@@ -2088,7 +2111,7 @@ else
 
                 # Package manager from scope's config root
                 scope_vars[PACKAGE_MANAGER]=$(detect_node_package_manager "$SCOPE_PATH")
-                scope_vars[ENV_VARS]="See .env.example"
+                scope_vars[ENV_VARS]=$(env_file_pointer "$SCOPE_PATH" "$_node_config_root")
 
                 # Extract commands using Node-specific extraction from config root
                 _node_commands=$("$SCRIPT_DIR/extract-commands.sh" "$_node_config_root" node 2>/dev/null || echo '{}')
@@ -2436,7 +2459,7 @@ else
                 scope_vars[PYTHON_VERSION]="$VERSION"
                 BUILD_TOOL=$(echo "$PROJECT_INFO" | jq -r '.build_tool')
                 scope_vars[PACKAGE_MANAGER]="$BUILD_TOOL"
-                scope_vars[ENV_VARS]="See .env or .env.example"
+                scope_vars[ENV_VARS]=$(env_file_pointer "$SCOPE_PATH")
 
                 # Commands of this scope; SCOPE_COMMANDS falls back to the root commands
                 scope_vars[INSTALL_CMD]=$(echo "$SCOPE_COMMANDS" | jq -r '.install // empty')
@@ -2492,7 +2515,8 @@ else
                     scope_vars[PACKAGE_MANAGER_LINE]="- Package manager: ${scope_vars[PACKAGE_MANAGER]}"
                 [ -n "${scope_vars[VENV_CMD]:-}" ] && \
                     scope_vars[VENV_LINE]="- Virtual env: \`${scope_vars[VENV_CMD]}\`"
-                scope_vars[ENV_VARS_LINE]="- Environment: see \`.env\` or \`.env.example\`"
+                [[ -n "${scope_vars[ENV_VARS]:-}" ]] && \
+                    scope_vars[ENV_VARS_LINE]="- Environment: ${scope_vars[ENV_VARS]}"
 
                 # Build command table lines
                 [ -n "${scope_vars[LINT_CMD]:-}" ] && \

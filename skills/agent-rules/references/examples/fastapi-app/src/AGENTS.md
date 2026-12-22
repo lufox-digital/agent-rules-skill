@@ -30,7 +30,7 @@ Backend services (Python)
 - Install: `pip install -e .`
 - Python version: >=3.11
 - Package manager: uv
-- Environment variables: See .env or .env.example
+- Environment variables: See .env.example
 <!-- AGENTS-GENERATED:END setup -->
 
 <!-- AGENTS-GENERATED:START commands -->

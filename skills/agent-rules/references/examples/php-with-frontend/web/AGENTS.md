@@ -30,7 +30,6 @@ Frontend application (TypeScript/React/Vue)
 - Node version: >=20.0.0
 - Framework: react
 - Package manager: npm
-- Environment variables: See .env.example
 <!-- AGENTS-GENERATED:END setup -->
 
 <!-- AGENTS-GENERATED:START commands -->
