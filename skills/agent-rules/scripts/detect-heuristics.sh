@@ -14,9 +14,12 @@ LANGUAGE=$(echo "$PROJECT_INFO" | jq -r '.language')
 output=""
 
 # Check for env file patterns
-if [ -f ".env.example" ] || [ -f ".env.sample" ]; then
-    output="$output| Adding env var | Add to \`.env.example\` first |\n"
-fi
+for env_file in .env.example .env.sample; do
+    if [ -f "$env_file" ]; then
+        output="$output| Adding env var | Add to \`$env_file\` first |\n"
+        break
+    fi
+done
 
 # Check for TypeScript env types
 if [ -f "src/env.d.ts" ] || [ -f "types/env.d.ts" ]; then

@@ -29,7 +29,6 @@ Frontend application (TypeScript/React/Vue)
 ## Setup & environment
 - Framework: react
 - Package manager: npm
-- Environment variables: See .env.example
 <!-- AGENTS-GENERATED:END setup -->
 
 <!-- AGENTS-GENERATED:START commands -->
