@@ -275,14 +275,16 @@ get_time_ms() {
 }
 
 # Run a command with timeout and measure duration
+# $1 is the command to run, $2 the documented command the result is stored under.
+# They differ where a harmless form is run, such as "make -n lint" for "make lint".
 smoke_test_command() {
-    local cmd="$1"
+    local cmd="$1" documented="$2"
     local start_time end_time duration_ms exit_code
 
     # Safety check - skip dangerous commands
     if ! is_safe_command "$cmd"; then
         warn "Not smoke-tested (not on the allowlist, or contains shell syntax): $cmd"
-        COMMAND_RESULTS["$cmd"]='{"exists": true, "runs": false, "skipped": true, "reason": "safety"}'
+        COMMAND_RESULTS["$documented"]='{"exists": true, "runs": false, "skipped": true, "reason": "safety"}'
         return 1
     fi
 
@@ -305,14 +307,14 @@ smoke_test_command() {
 
     # Store result
     if [ $exit_code -eq 0 ]; then
-        COMMAND_RESULTS["$cmd"]='{"exists": true, "runs": true, "duration_ms": '"$duration_ms"'}'
+        COMMAND_RESULTS["$documented"]='{"exists": true, "runs": true, "duration_ms": '"$duration_ms"'}'
         return 0
     elif [ $exit_code -eq 124 ]; then
         # Timeout
-        COMMAND_RESULTS["$cmd"]='{"exists": true, "runs": false, "timeout": true, "duration_ms": '"$((TIMEOUT * 1000))"'}'
+        COMMAND_RESULTS["$documented"]='{"exists": true, "runs": false, "timeout": true, "duration_ms": '"$((TIMEOUT * 1000))"'}'
         return 1
     else
-        COMMAND_RESULTS["$cmd"]='{"exists": true, "runs": false, "exit_code": '"$exit_code"', "duration_ms": '"$duration_ms"'}'
+        COMMAND_RESULTS["$documented"]='{"exists": true, "runs": false, "exit_code": '"$exit_code"', "duration_ms": '"$duration_ms"'}'
         return 1
     fi
 }
@@ -498,7 +500,7 @@ verify_command() {
                             # Try to use --help or --dry-run to avoid full test run
                             test_cmd="$base_cmd run $script -- --help 2>/dev/null || $base_cmd run $script --dry-run 2>/dev/null || true"
                         fi
-                        if smoke_test_command "$test_cmd"; then
+                        if smoke_test_command "$test_cmd" "$cmd"; then
                             local duration="${COMMAND_RESULTS[$cmd]}"
                             duration=$(echo "$duration" | grep -oE '"duration_ms": [0-9]+' | cut -d: -f2 | tr -d ' ')
                             success "$base_cmd script works: $script (~${duration}ms)"
@@ -533,7 +535,7 @@ verify_command() {
                 if makefile_has_target "$target"; then
                     if [ "$SMOKE_TEST" = true ]; then
                         # Use make -n (dry run) for smoke test to avoid side effects
-                        if smoke_test_command "make -n $target"; then
+                        if smoke_test_command "make -n $target" "$cmd"; then
                             local duration="${COMMAND_RESULTS[$cmd]}"
                             duration=$(echo "$duration" | grep -oE '"duration_ms": [0-9]+' | cut -d: -f2 | tr -d ' ')
                             success "make target works: $target (~${duration}ms)"
@@ -579,7 +581,7 @@ verify_command() {
                         if [[ "$script" =~ ^(install|update)$ ]]; then
                             test_cmd="composer $script --dry-run 2>/dev/null || true"
                         fi
-                        if smoke_test_command "$test_cmd"; then
+                        if smoke_test_command "$test_cmd" "$cmd"; then
                             local duration="${COMMAND_RESULTS[$cmd]}"
                             duration=$(echo "$duration" | grep -oE '"duration_ms": [0-9]+' | cut -d: -f2 | tr -d ' ')
                             success "composer script works: $script (~${duration}ms)"
@@ -720,7 +722,7 @@ verify_command() {
             # Go commands are generally available if go is installed
             if command -v go > /dev/null 2>&1; then
                 if [ "$SMOKE_TEST" = true ]; then
-                    if smoke_test_command "$cmd"; then
+                    if smoke_test_command "$cmd" "$cmd"; then
                         local duration="${COMMAND_RESULTS[$cmd]}"
                         duration=$(echo "$duration" | grep -oE '"duration_ms": [0-9]+' | cut -d: -f2 | tr -d ' ')
                         success "go command ran successfully (~${duration}ms)"
@@ -750,7 +752,7 @@ verify_command() {
                     if [[ "$cmd" == *"phpunit"* ]] && [[ "$cmd" != *"--help"* ]]; then
                         test_cmd="$base_cmd --help"
                     fi
-                    if smoke_test_command "$test_cmd"; then
+                    if smoke_test_command "$test_cmd" "$cmd"; then
                         local duration="${COMMAND_RESULTS[$cmd]}"
                         duration=$(echo "$duration" | grep -oE '"duration_ms": [0-9]+' | cut -d: -f2 | tr -d ' ')
                         success "vendor binary works (~${duration}ms)"
@@ -775,7 +777,7 @@ verify_command() {
             # Check if command exists in PATH
             if command -v "$base_cmd" > /dev/null 2>&1; then
                 if [ "$SMOKE_TEST" = true ]; then
-                    if smoke_test_command "$cmd"; then
+                    if smoke_test_command "$cmd" "$cmd"; then
                         local duration="${COMMAND_RESULTS[$cmd]}"
                         duration=$(echo "$duration" | grep -oE '"duration_ms": [0-9]+' | cut -d: -f2 | tr -d ' ')
                         success "command works (~${duration}ms)"
