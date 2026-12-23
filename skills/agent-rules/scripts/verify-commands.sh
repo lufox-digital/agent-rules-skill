@@ -154,14 +154,12 @@ SKIPPED=0
 # JSON results storage
 declare -A COMMAND_RESULTS
 
-# Initialize JSON output directory (always needed for results). A symlinked
-# .agents directory in the analysed project would put the sidecar outside it.
+# A symlinked .agents directory in the analysed project would put the JSON
+# sidecar outside it. write_json_results creates the directory when it writes.
 SIDECAR_DIR="$(dirname "$OUTPUT_JSON")"
 SIDECAR_WRITABLE=true
 if [ "$OUTPUT_JSON_IS_DEFAULT" = true ] && [ -L "$SIDECAR_DIR" ]; then
     SIDECAR_WRITABLE=false
-else
-    mkdir -p "$SIDECAR_DIR"
 fi
 
 # Check if a command is safe to execute using a whitelist approach.
@@ -335,6 +333,7 @@ write_json_results() {
         commands=$(jq -c --arg k "$cmd" --argjson v "${COMMAND_RESULTS[$cmd]}" '. + {($k): $v}' <<<"$commands")
     done
 
+    mkdir -p "$SIDECAR_DIR"
     tmp=$(mktemp "$SIDECAR_DIR/.command-verification.XXXXXX")
     jq -n --arg t "$timestamp" --arg smoke "$SMOKE_TEST" --argjson c "$commands" \
         '{verified_at: $t, smoke_tested: ($smoke == "true"), commands: $c}' > "$tmp"
