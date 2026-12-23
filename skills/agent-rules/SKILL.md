@@ -54,7 +54,7 @@ See `references/scripts-guide.md` for full options.
 4. **Verify**: `verify-content.sh` + `verify-commands.sh` -- MANDATORY before done. Replace the generated `**Changelog:**` TODO: name the file, its format and which PR writes the entry, read from the last merged PRs (AG-32, AG-33)
 5. **Line cap**: before committing any root AGENTS.md edit, `wc -l AGENTS.md` must be under 150 (harness `AH-02`); run the repo's `verify-harness.sh` where it exists -- CI's harness check fails otherwise
 
-`--update` preserves curated content outside `<!-- GENERATED -->` markers.
+`--update` keeps content outside the pairs `<!-- AGENTS-GENERATED:START <section> -->` and `<!-- AGENTS-GENERATED:END <section> -->`. When an existing file has no such pairs, or markers that do not pair, it writes nothing, names the file and exits 1. Then add pairs with the section names of the template (`references/output-structure.md`), or pass `--update --force` to render that file anew, which loses its content.
 
 ## Core Principles
 
