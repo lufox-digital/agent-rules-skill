@@ -355,14 +355,21 @@ extract_commands() {
 
     # Extract from tables without backticks in Commands section
     # Look for lines like "| Lint | vendor/bin/php-cs-fixer fix --dry-run |"
-    # Skip header row and separator row, get 3rd column (command), filter empty and time estimates
-    sed -n '/^## Commands/,/^##/p' <<<"$AGENTS_CONTENT" | \
-        grep -E '^\|' | \
-        tail -n +3 | \
-        cut -d'|' -f3 | \
-        sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | \
-        grep -v '^$' | \
-        grep -v '^~' || true
+    # The header row names the column "Command"; a table without that name has
+    # its commands in the second column. Header and separator row, empty cells,
+    # time estimates and cells with backticks (read above) are skipped.
+    sed -n '/^## Commands/,/^##/p' <<<"$AGENTS_CONTENT" | awk '
+        function trim(text) { gsub(/^[ \t]+|[ \t]+$/, "", text); return text }
+        !/^\|/ { row = 0; next }
+        {
+            n = split($0, cell, "|")
+            if (++row == 1) {
+                column = 3
+                for (i = n - 1; i >= 2; i--) if (tolower(trim(cell[i])) ~ /^commands?$/) column = i
+            }
+            value = trim(cell[column])
+            if (row > 2 && value != "" && value !~ /^~/ && value !~ /`/) print value
+        }'
 
     # Extract from inline code that looks like commands
     # Includes: npm, yarn, pnpm, bun, make, go, composer, cargo, python, pip, poetry, uv, deno, gradle, php, vendor/bin
