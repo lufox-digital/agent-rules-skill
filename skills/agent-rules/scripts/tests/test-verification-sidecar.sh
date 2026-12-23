@@ -61,7 +61,7 @@ FX="$WORK/dry-run"
 mkdir -p "$FX"
 write_agents "$FX"
 (cd "$FX" && DRY_RUN=true bash "$VERIFY" . >/dev/null 2>&1) || fail "verify-commands.sh errored"
-[ "$(ls -A "$FX")" = AGENTS.md ] || fail "a dry run left something next to AGENTS.md"
+[[ "$(ls -A "$FX")" == AGENTS.md ]] || fail "a dry run left something next to AGENTS.md"
 pass "a dry run writes nothing into the project"
 
 # --- Test 5: --json reports on stdout only
@@ -69,7 +69,7 @@ FX="$WORK/json"
 mkdir -p "$FX"
 write_agents "$FX"
 (cd "$FX" && bash "$VERIFY" . --json 2>/dev/null | jq -e . >/dev/null) || fail "--json printed no JSON"
-[ "$(ls -A "$FX")" = AGENTS.md ] || fail "--json left something next to AGENTS.md"
+[[ "$(ls -A "$FX")" == AGENTS.md ]] || fail "--json left something next to AGENTS.md"
 pass "--json writes nothing into the project"
 
 echo ""
