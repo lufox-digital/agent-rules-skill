@@ -84,8 +84,11 @@ Options:
   --style=thin|verbose    Template style (default: thin)
   --dry-run               Preview what will be created
   --json                  Emit the write manifest as JSON (human output suppressed)
-  --update                Update existing files only
-  --force                 Force regeneration of existing files
+  --update                Update the marked sections of existing files and create
+                          missing files; refused when an existing file has no
+                          AGENTS-GENERATED markers in pairs
+  --force                 Force regeneration of existing files; with --update
+                          only of those without such pairs
   --claude-shim           Ignored: no CLAUDE.md is created (AGENTS.md is the only instruction file)
   --no-symlinks           Skip creating GEMINI.md symlinks (default: create them)
   --verbose, -v           Verbose output
@@ -408,6 +411,43 @@ if [ "${#outside_scopes[@]}" -gt 0 ]; then
     SCOPES_INFO=$(echo "$SCOPES_INFO" | jq --args '.scopes |= map(select(.path as $p | $ARGS.positional | index($p) | not))' "${outside_scopes[@]}")
 fi
 [ "$VERBOSE" = true ] && echo "$SCOPES_INFO" | jq . >&2
+
+# --update replaces the text between the markers. In an existing file without
+# them, or with a START that its END does not close, that would delete what its
+# author wrote, so the run stops before the first write. --update --force renders
+# such files anew and still updates the others in place. A scope without a
+# template is never written and not checked.
+refuse_unmarked_update() {
+    local path type file unmarked=()
+    while IFS=$'\t' read -r type path; do
+        file="$PROJECT_DIR/$path"
+        [[ "$type" = root || -f "$TEMPLATE_DIR/scoped/$type.md" ]] || continue
+        [[ -f "$file" && -s "$file" ]] || continue
+        has_generated_markers "$file" && continue
+        if [[ ! -r "$file" ]]; then
+            path="$path (cannot be read)"
+        elif grep -qE '^[[:space:]]*<!-- AGENTS-GENERATED:(START|END) ' "$file"; then
+            path="$path (a START marker and its END marker do not match)"
+        elif grep -qE '<!-- *GENERATED:(START|END)' "$file" 2>/dev/null; then
+            path="$path (has GENERATED: markers; the name is AGENTS-GENERATED:)"
+        fi
+        unmarked+=("$path")
+    done < <(printf 'root\tAGENTS.md\n'; echo "$SCOPES_INFO" | jq -r '.scopes[]? | .type + "\t" + .path + "/AGENTS.md"')
+    [[ "${#unmarked[@]}" -gt 0 ]] || return 0
+    {
+        echo "[ERROR] --update needs AGENTS-GENERATED markers in pairs. Nothing was written. Files without them:"
+        printf '  %s\n' "${unmarked[@]}"
+        echo "Put a pair around each section that --update may replace. <section> is a name from the template:"
+        echo "  <!-- AGENTS-GENERATED:START <section> -->"
+        echo "  <!-- AGENTS-GENERATED:END <section> -->"
+        echo "Templates: $TEMPLATE_DIR/root-$STYLE.md for the root file, $TEMPLATE_DIR/scoped/ for the others."
+        echo "Or run --update --force to render these files anew. Their present content is then lost."
+    } >&2
+    exit 1
+}
+if [[ "$UPDATE_ONLY" = true && "$FORCE" = false ]]; then
+    refuse_unmarked_update
+fi
 
 # Map language to stack filter for extract-commands.sh
 get_stack_filter() {

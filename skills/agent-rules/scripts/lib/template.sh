@@ -342,10 +342,25 @@ format_command() {
     fi
 }
 
-# Check if file has generated section markers
+# A marker stands alone on its line; one quoted in a sentence is text.
+MARKER_LINE='^[ \t]*<!-- AGENTS-GENERATED:(START|END) [a-z0-9-]+ -->[ \t\r]*$'
+
+# Check if file has generated section markers, each START closed by the END of
+# the same section. Updating a file with an open START would delete everything
+# after it.
 has_generated_markers() {
     local file="$1"
-    grep -q 'AGENTS-GENERATED:START' "$file" 2>/dev/null
+    awk -v marker="$MARKER_LINE" '
+        $0 ~ marker {
+            kind = ($0 ~ /AGENTS-GENERATED:START /) ? "START" : "END"
+            name = $0
+            sub(/^.*AGENTS-GENERATED:(START|END) /, "", name)
+            sub(/ .*$/, "", name)
+            if (kind == "START") { if (open != "") bad = 1; open = name; seen = 1 }
+            else { if (open != name) bad = 1; open = "" }
+        }
+        END { exit !(seen && !bad && open == "") }
+    ' "$file" 2>/dev/null
 }
 
 # Extract section names from file
@@ -400,14 +415,14 @@ update_generated_sections() {
         if [ -n "$new_content" ]; then
             # Create a sed-safe version of the new content
             # Use awk for multi-line replacement
-            result=$(echo "$result" | awk -v section="$section" -v newcontent="$new_content" '
+            result=$(echo "$result" | awk -v section="$section" -v newcontent="$new_content" -v marker="$MARKER_LINE" '
                 BEGIN { in_section = 0 }
-                /AGENTS-GENERATED:START / && $0 ~ section {
+                $0 ~ marker && index($0, "AGENTS-GENERATED:START " section " ") {
                     print
                     in_section = 1
                     next
                 }
-                /AGENTS-GENERATED:END / && $0 ~ section {
+                $0 ~ marker && index($0, "AGENTS-GENERATED:END " section " ") {
                     print newcontent
                     print
                     in_section = 0

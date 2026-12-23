@@ -114,7 +114,9 @@ When updating existing AGENTS.md files, preserve custom content:
 ```bash
 bash ${CLAUDE_SKILL_DIR}/scripts/generate-agents.sh /path/to/project --update
 ```
-This preserves content outside `<!-- AGENTS-GENERATED:START <section> -->` / `<!-- AGENTS-GENERATED:END <section> -->` markers. A file without these markers is rendered anew, so its custom content is lost.
+This preserves content outside `<!-- AGENTS-GENERATED:START <section> -->` / `<!-- AGENTS-GENERATED:END <section> -->` markers. When a root or scoped file has no such pairs, or a START without its END, the run stops before it writes anything and names every such file. Put a pair around each section it may replace, or run `--update --force` to render those files anew; their content is then lost.
+
+A pair has an effect only with a section name of the template, each marker alone on its line: `assets/root-thin.md` (`root-verbose.md` with `--style=verbose`) for the root file, `assets/scoped/<type>.md` for a scoped one. Put the heading where the template has it, outside the pair in the root file and mostly inside it in a scoped one; otherwise it is lost or appears twice. A file in a directory for which no template exists is neither checked nor written.
 
 **2. Place custom content outside markers:**
 ```markdown
