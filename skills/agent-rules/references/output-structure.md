@@ -114,16 +114,16 @@ When updating existing AGENTS.md files, preserve custom content:
 ```bash
 bash ${CLAUDE_SKILL_DIR}/scripts/generate-agents.sh /path/to/project --update
 ```
-This preserves content outside `<!-- GENERATED:START -->` / `<!-- GENERATED:END -->` markers.
+This preserves content outside `<!-- AGENTS-GENERATED:START <section> -->` / `<!-- AGENTS-GENERATED:END <section> -->` markers. A file without these markers is rendered anew, so its custom content is lost.
 
 **2. Place custom content outside markers:**
 ```markdown
-<!-- GENERATED:START -->
+<!-- AGENTS-GENERATED:START commands -->
 ## Commands (auto-generated)
 | Command | Purpose |
 |---------|---------|
 | `make test` | Run tests |
-<!-- GENERATED:END -->
+<!-- AGENTS-GENERATED:END commands -->
 
 ## Custom Heuristics (preserved)
 | When | Do |
