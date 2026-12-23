@@ -3,14 +3,20 @@
 # SPDX-FileCopyrightText: Lufox Digital GmbH
 # Template rendering helper functions
 
+# A marker stands alone on its line; one quoted in a sentence is text.
+MARKER_LINE='^[ \t]*<!-- AGENTS-GENERATED:(START|END) [a-z0-9-]+ -->[ \t\r]*$'
+
 # Remove sections that are entirely empty (only header + whitespace/empty tables)
 # A section is: ## Header followed by content until next ## or EOF
 # Empty means: only whitespace, empty table headers (2 rows only), or empty code blocks
+# A marker inside a dropped section stays when its partner stands in the section
+# before or after it. A pair that held nothing but the dropped section goes with
+# it; a pair that is empty in the template stays, so that --update can fill it.
 remove_empty_sections() {
     local content="$1"
 
     # Use awk to process sections
-    echo "$content" | awk '
+    echo "$content" | awk -v marker="$MARKER_LINE" '
         BEGIN {
             section_header = ""
             section_body = ""
@@ -22,10 +28,7 @@ remove_empty_sections() {
         /^## / {
             # Flush previous section if it had real content
             if (in_section) {
-                if (has_content(section_body)) {
-                    print section_header
-                    printf "%s", section_body
-                }
+                flush_section()
             } else {
                 # Print any preamble before first section
                 printf "%s", preamble
@@ -48,10 +51,24 @@ remove_empty_sections() {
 
         END {
             # Flush last section
-            if (in_section && has_content(section_body)) {
+            if (in_section) flush_section()
+        }
+
+        function flush_section(    lines, n, i, start) {
+            if (has_content(section_body)) {
                 print section_header
                 printf "%s", section_body
+                return
             }
+            n = split(section_body, lines, "\n")
+            start = ""
+            for (i = 1; i <= n; i++) {
+                if (lines[i] !~ marker) continue
+                if (lines[i] ~ /AGENTS-GENERATED:START /) start = lines[i]
+                else if (start != "") start = ""
+                else print "\001\n" lines[i]
+            }
+            if (start != "") print start
         }
 
         # Check if body has real content (not just empty structural elements)
@@ -105,6 +122,17 @@ remove_empty_sections() {
 
             return length(stripped) > 0
         }
+    ' | awk -v marker="$MARKER_LINE" '
+        # \001 stands for a section dropped before an END marker. Hold a START
+        # marker and the blank lines after it until it is known whether nothing
+        # else was in its pair.
+        /^\001$/ { dropped = (held != ""); next }
+        held != "" && /^[ \t]*$/ { held = held "\n" $0; next }
+        held != "" && dropped && $0 ~ marker { held = ""; dropped = 0; next }
+        held != "" { print held; held = ""; dropped = 0 }
+        $0 ~ marker && /AGENTS-GENERATED:START / { held = $0; next }
+        { print }
+        END { if (held != "") print held }
     '
 }
 
@@ -342,9 +370,6 @@ format_command() {
     fi
 }
 
-# A marker stands alone on its line; one quoted in a sentence is text.
-MARKER_LINE='^[ \t]*<!-- AGENTS-GENERATED:(START|END) [a-z0-9-]+ -->[ \t\r]*$'
-
 # Check if file has generated section markers, each START closed by the END of
 # the same section. Updating a file with an open START would delete everything
 # after it.
@@ -374,8 +399,11 @@ get_section_content() {
     local file="$1"
     local section="$2"
 
-    sed -n "/AGENTS-GENERATED:START $section/,/AGENTS-GENERATED:END $section/p" "$file" 2>/dev/null | \
-        sed '1d;$d'  # Remove the marker lines themselves
+    awk -v start="<!-- AGENTS-GENERATED:START $section -->" -v end="<!-- AGENTS-GENERATED:END $section -->" '
+        $0 == start { inside = 1; content = ""; next }
+        inside && $0 == end { printf "%s", content; exit }
+        inside { content = content $0 "\n" }
+    ' "$file" 2>/dev/null
 }
 
 # Update only generated sections in an existing file
@@ -414,8 +442,9 @@ update_generated_sections() {
 
         if [ -n "$new_content" ]; then
             # Create a sed-safe version of the new content
-            # Use awk for multi-line replacement
-            result=$(echo "$result" | awk -v section="$section" -v newcontent="$new_content" -v marker="$MARKER_LINE" '
+            # Use awk for multi-line replacement. The content goes through the
+            # environment, because awk -v reads backslashes as escapes.
+            result=$(echo "$result" | newcontent="$new_content" awk -v section="$section" -v marker="$MARKER_LINE" '
                 BEGIN { in_section = 0 }
                 $0 ~ marker && index($0, "AGENTS-GENERATED:START " section " ") {
                     print
@@ -423,7 +452,7 @@ update_generated_sections() {
                     next
                 }
                 $0 ~ marker && index($0, "AGENTS-GENERATED:END " section " ") {
-                    print newcontent
+                    print ENVIRON["newcontent"]
                     print
                     in_section = 0
                     next
