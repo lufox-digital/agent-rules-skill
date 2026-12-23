@@ -118,8 +118,8 @@ This preserves content outside `<!-- AGENTS-GENERATED:START <section> -->` / `<!
 
 **2. Place custom content outside markers:**
 ```markdown
-<!-- AGENTS-GENERATED:START commands -->
 ## Commands (auto-generated)
+<!-- AGENTS-GENERATED:START commands -->
 | Command | Purpose |
 |---------|---------|
 | `make test` | Run tests |
