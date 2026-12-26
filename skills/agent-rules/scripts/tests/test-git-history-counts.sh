@@ -80,3 +80,29 @@ err="$(bash -c '
 ' _ "$fn_file" "$budget_file" 2>&1 >/dev/null)" || fail "enforce_byte_budget failed: $err"
 [ -z "$err" ] || fail "enforce_byte_budget wrote to stderr: $err"
 pass "sections without table rows count as 0 rows in enforce_byte_budget"
+
+# --- Test 5: pruning shortens the table between a pair, and no other table. A
+# sentence that quotes a marker is no marker line.
+rows() { seq -f "| $1%g | x |" 1 10; }
+for section in golden-samples heuristics utilities; do
+    {
+        echo "\`<!-- AGENTS-GENERATED:START $section -->\` opens the section."
+        printf '| Mine | x |\n|---|---|\n'
+        rows own
+        echo "<!-- AGENTS-GENERATED:START $section -->"
+        printf '| File | x |\n|---|---|\n'
+        rows generated
+        echo "<!-- AGENTS-GENERATED:END $section -->"
+        rows after
+    } > "$budget_file"
+    bash -c '
+        set -euo pipefail
+        source "$1"
+        log() { :; }
+        replace_file() { cat > "$1"; }
+        enforce_byte_budget "$2" 10
+    ' _ "$fn_file" "$budget_file" > /dev/null || fail "enforce_byte_budget failed on $section"
+    counts="$(for name in own generated after; do grep -c "^| $name" "$budget_file"; done | xargs)"
+    [ "$counts" = "10 5 10" ] || fail "$section: rows kept (own, generated, after): $counts, expected 10 5 10"
+done
+pass "enforce_byte_budget prunes only the table between a marker pair"

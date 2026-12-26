@@ -321,53 +321,24 @@ enforce_byte_budget() {
     content=$(cat "$file")
     local pruned=false
 
-    # Strategy 1: Reduce golden samples to 5
-    if echo "$content" | grep -q "AGENTS-GENERATED:START golden-samples"; then
-        local sample_count
-        sample_count=$(echo "$content" | sed -n '/AGENTS-GENERATED:START golden-samples/,/AGENTS-GENERATED:END golden-samples/p' | grep -c "^|") || sample_count=0
-        if [ "$sample_count" -gt 7 ]; then  # header + separator + 5 data rows = 7
-            content=$(echo "$content" | awk '
-                /AGENTS-GENERATED:START golden-samples/ { in_section=1; count=0; print; next }
-                /AGENTS-GENERATED:END golden-samples/ { in_section=0; print; next }
-                in_section && /^\|/ { count++; if (count <= 7) print; next }
-                { print }
-            ')
+    # Reduce each of these tables to its first 5 data rows. A marker is a whole
+    # line, as in MARKER_LINE: a sentence that quotes one starts no section.
+    local section shortened
+    for section in golden-samples heuristics utilities; do
+        shortened=$(printf '%s\n' "$content" | awk \
+            -v start="^[ \t]*<!-- AGENTS-GENERATED:START $section -->[ \t\r]*$" \
+            -v end="^[ \t]*<!-- AGENTS-GENERATED:END $section -->[ \t\r]*$" '
+            $0 ~ start { in_section=1; count=0 }
+            $0 ~ end { in_section=0 }
+            in_section && /^\|/ && ++count > 7 { next }  # header + separator + 5 data rows = 7
+            { print }
+        ')
+        if [ "$shortened" != "$content" ]; then
+            content="$shortened"
             pruned=true
-            log "  - Reduced golden samples to 5"
+            log "  - Reduced ${section//-/ } to 5"
         fi
-    fi
-
-    # Strategy 2: Reduce heuristics to 5
-    if echo "$content" | grep -q "AGENTS-GENERATED:START heuristics"; then
-        local heuristic_count
-        heuristic_count=$(echo "$content" | sed -n '/AGENTS-GENERATED:START heuristics/,/AGENTS-GENERATED:END heuristics/p' | grep -c "^|") || heuristic_count=0
-        if [ "$heuristic_count" -gt 7 ]; then  # header + separator + 5 data rows = 7
-            content=$(echo "$content" | awk '
-                /AGENTS-GENERATED:START heuristics/ { in_section=1; count=0; print; next }
-                /AGENTS-GENERATED:END heuristics/ { in_section=0; print; next }
-                in_section && /^\|/ { count++; if (count <= 7) print; next }
-                { print }
-            ')
-            pruned=true
-            log "  - Reduced heuristics to 5"
-        fi
-    fi
-
-    # Strategy 3: Reduce utilities to 5
-    if echo "$content" | grep -q "AGENTS-GENERATED:START utilities"; then
-        local utility_count
-        utility_count=$(echo "$content" | sed -n '/AGENTS-GENERATED:START utilities/,/AGENTS-GENERATED:END utilities/p' | grep -c "^|") || utility_count=0
-        if [ "$utility_count" -gt 7 ]; then  # header + separator + 5 data rows = 7
-            content=$(echo "$content" | awk '
-                /AGENTS-GENERATED:START utilities/ { in_section=1; count=0; print; next }
-                /AGENTS-GENERATED:END utilities/ { in_section=0; print; next }
-                in_section && /^\|/ { count++; if (count <= 7) print; next }
-                { print }
-            ')
-            pruned=true
-            log "  - Reduced utilities to 5"
-        fi
-    fi
+    done
 
     # Write pruned content
     if [ "$pruned" = true ]; then
