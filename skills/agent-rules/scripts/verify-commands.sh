@@ -265,7 +265,7 @@ has_safe_arguments() {
 # Portable milliseconds timestamp (works on both GNU and BSD date)
 get_time_ms() {
     # Try GNU date with nanoseconds first, fall back to seconds * 1000
-    if date +%s%3N 2>/dev/null | grep -qE '^[0-9]+$'; then
+    if [[ "$(date +%s%3N 2>/dev/null)" =~ ^[0-9]+$ ]]; then
         date +%s%3N
     else
         echo $(( $(date +%s) * 1000 ))

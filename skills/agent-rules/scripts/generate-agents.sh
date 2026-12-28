@@ -259,29 +259,29 @@ detect_css_approach() {
         deps=$(jq -r '(.dependencies // {}) + (.devDependencies // {}) | keys[]' "$pkg_json" 2>/dev/null || echo "")
 
         # Tailwind CSS
-        if echo "$deps" | grep -q "^tailwindcss$"; then
+        if grep -q "^tailwindcss$" <<<"$deps"; then
             approaches+=("Tailwind CSS")
         fi
 
         # styled-components
-        if echo "$deps" | grep -q "^styled-components$"; then
+        if grep -q "^styled-components$" <<<"$deps"; then
             approaches+=("styled-components")
         fi
 
         # Emotion
-        if echo "$deps" | grep -q "^@emotion/"; then
+        if grep -q "^@emotion/" <<<"$deps"; then
             approaches+=("Emotion")
         fi
 
         # CSS Modules (indicated by config or common patterns)
         if [ -f "$config_root/postcss.config.js" ] || [ -f "$config_root/postcss.config.mjs" ]; then
-            if ! printf '%s\n' "${approaches[@]}" | grep -q "Tailwind"; then
+            if [[ " ${approaches[*]} " != *Tailwind* ]]; then
                 approaches+=("CSS Modules")
             fi
         fi
 
         # Sass/SCSS
-        if echo "$deps" | grep -q "^sass$"; then
+        if grep -q "^sass$" <<<"$deps"; then
             approaches+=("Sass/SCSS")
         fi
     fi
@@ -958,17 +958,17 @@ else
     workflow_info=$(build_workflow_info "$GIT_HISTORY" "$GITHUB_SETTINGS")
     workflow_heuristics=""
     # Convert workflow info to heuristic table rows
-    if echo "$workflow_info" | grep -q "Commits:"; then
+    if grep -q "Commits:" <<<"$workflow_info"; then
         commit_convention=$(echo "$workflow_info" | grep "Commits:" | sed 's/- Commits: //')
         workflow_heuristics="${workflow_heuristics}| Committing | $commit_convention |
 "
     fi
-    if echo "$workflow_info" | grep -q "PRs:"; then
+    if grep -q "PRs:" <<<"$workflow_info"; then
         pr_strategy=$(echo "$workflow_info" | grep "PRs:" | sed 's/- PRs: //')
         workflow_heuristics="${workflow_heuristics}| Merging PRs | $pr_strategy |
 "
     fi
-    if echo "$workflow_info" | grep -q "Branches:"; then
+    if grep -q "Branches:" <<<"$workflow_info"; then
         branch_convention=$(echo "$workflow_info" | grep "Branches:" | sed 's/- Branches: //')
         workflow_heuristics="${workflow_heuristics}| Creating branches | Use $branch_convention |
 "
