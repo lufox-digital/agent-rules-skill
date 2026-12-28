@@ -1085,6 +1085,10 @@ ${workflow_heuristics}"
             content="${content}- **${title}**${status_badge} — ${summary} → [\`${file}\`](${adr_dir}/${file})\n"
         done
 
+        # The list alone does not say when to read it: a decided and built
+        # behaviour was proposed as new by agents that had read only the issue.
+        content="${content}\nBefore you propose a change of behaviour or report that something is missing, search these records and the code for the subject. Link the decision you find, or say what you searched. A new record adds its row to the index of its directory (README.md, or Index.rst in a TYPO3 manual) in the same commit. It names each older record whose consequence it changes, and a test checks that consequence.\n"
+
         printf '%b' "$content"
     }
     vars[KEY_DECISIONS]=$(build_key_decisions "$ADR_INFO")
