@@ -125,7 +125,7 @@ parse_github_actions() {
 
         # --- Go version ---
         # go-version-file: go.mod  →  read from go.mod
-        if echo "$content" | grep -qE 'go-version-file:'; then
+        if grep -qE 'go-version-file:' <<<"$content"; then
             if [[ -f "go.mod" ]]; then
                 local gv
                 gv=$(grep -E '^go ' go.mod | head -1 | awk '{print $2}')
@@ -151,7 +151,7 @@ parse_github_actions() {
 
         # --- Quality gates (detect from job names and run commands) ---
         # PHPStan
-        if echo "$content" | grep -qiE 'phpstan|phpstan\.neon'; then
+        if grep -qiE 'phpstan|phpstan\.neon' <<<"$content"; then
             # Try to extract level from the command line
             local phpstan_level
             phpstan_level=$(echo "$content" | grep -oE 'phpstan[[:space:]]+analyse.*--level[=[:space:]]*[0-9]+' | grep -oE '[0-9]+$' | head -1 || true)
@@ -171,49 +171,49 @@ parse_github_actions() {
         fi
 
         # PHPUnit / phpunit
-        echo "$content" | grep -qiE 'phpunit|ci:test:php:unit' && collect_unique quality_gates "phpunit"
+        grep -qiE 'phpunit|ci:test:php:unit' <<<"$content" && collect_unique quality_gates "phpunit"
 
         # Rector
-        echo "$content" | grep -qiE 'rector.*--dry-run|ci:test:php:rector' && collect_unique quality_gates "rector-dry-run"
+        grep -qiE 'rector.*--dry-run|ci:test:php:rector' <<<"$content" && collect_unique quality_gates "rector-dry-run"
 
         # PHP-CS-Fixer
-        echo "$content" | grep -qiE 'php-cs-fixer|ci:test:php:cgl' && collect_unique quality_gates "php-cs-fixer"
+        grep -qiE 'php-cs-fixer|ci:test:php:cgl' <<<"$content" && collect_unique quality_gates "php-cs-fixer"
 
         # golangci-lint
-        echo "$content" | grep -qiE 'golangci-lint' && collect_unique quality_gates "golangci-lint"
+        grep -qiE 'golangci-lint' <<<"$content" && collect_unique quality_gates "golangci-lint"
 
         # ESLint
-        echo "$content" | grep -qiE 'eslint' && collect_unique quality_gates "eslint"
+        grep -qiE 'eslint' <<<"$content" && collect_unique quality_gates "eslint"
 
         # Jest / Vitest
-        echo "$content" | grep -qiE '\bjest\b|\bvitest\b' && collect_unique quality_gates "jest"
+        grep -qiE '\bjest\b|\bvitest\b' <<<"$content" && collect_unique quality_gates "jest"
 
         # pytest
-        echo "$content" | grep -qiE '\bpytest\b' && collect_unique quality_gates "pytest"
+        grep -qiE '\bpytest\b' <<<"$content" && collect_unique quality_gates "pytest"
 
         # go test
-        echo "$content" | grep -qE 'go test' && collect_unique quality_gates "go-test"
+        grep -qE 'go test' <<<"$content" && collect_unique quality_gates "go-test"
 
         # go vet
-        echo "$content" | grep -qE 'go vet' && collect_unique quality_gates "go-vet"
+        grep -qE 'go vet' <<<"$content" && collect_unique quality_gates "go-vet"
 
         # govulncheck
-        echo "$content" | grep -qiE 'govulncheck' && collect_unique quality_gates "govulncheck"
+        grep -qiE 'govulncheck' <<<"$content" && collect_unique quality_gates "govulncheck"
 
         # fuzz tests
-        echo "$content" | grep -qE '\-fuzz=' && collect_unique quality_gates "fuzz-tests"
+        grep -qE '\-fuzz=' <<<"$content" && collect_unique quality_gates "fuzz-tests"
 
         # mutation testing
-        echo "$content" | grep -qiE 'mutation|infection' && collect_unique quality_gates "mutation-testing"
+        grep -qiE 'mutation|infection' <<<"$content" && collect_unique quality_gates "mutation-testing"
 
         # CodeQL (also a security workflow)
-        if echo "$content" | grep -qiE 'codeql'; then
+        if grep -qiE 'codeql' <<<"$content"; then
             collect_unique quality_gates "codeql"
             collect_unique security_workflows "$basename"
         fi
 
         # Trivy
-        if echo "$content" | grep -qiE 'trivy'; then
+        if grep -qiE 'trivy' <<<"$content"; then
             collect_unique quality_gates "trivy"
             collect_unique security_workflows "$basename"
         fi
@@ -309,13 +309,13 @@ parse_gitlab_ci() {
     done < <(sed -n '/^stages:/,/^[^[:space:]-]/p' ".gitlab-ci.yml" | tail -n +2)
 
     # Detect quality gates from script blocks
-    echo "$content" | grep -qiE 'phpstan' && collect_unique quality_gates "phpstan"
-    echo "$content" | grep -qiE 'phpunit' && collect_unique quality_gates "phpunit"
-    echo "$content" | grep -qiE 'eslint' && collect_unique quality_gates "eslint"
-    echo "$content" | grep -qiE 'jest|vitest' && collect_unique quality_gates "jest"
-    echo "$content" | grep -qiE 'pytest' && collect_unique quality_gates "pytest"
-    echo "$content" | grep -qiE 'golangci-lint' && collect_unique quality_gates "golangci-lint"
-    echo "$content" | grep -qE 'go test' && collect_unique quality_gates "go-test"
+    grep -qiE 'phpstan' <<<"$content" && collect_unique quality_gates "phpstan"
+    grep -qiE 'phpunit' <<<"$content" && collect_unique quality_gates "phpunit"
+    grep -qiE 'eslint' <<<"$content" && collect_unique quality_gates "eslint"
+    grep -qiE 'jest|vitest' <<<"$content" && collect_unique quality_gates "jest"
+    grep -qiE 'pytest' <<<"$content" && collect_unique quality_gates "pytest"
+    grep -qiE 'golangci-lint' <<<"$content" && collect_unique quality_gates "golangci-lint"
+    grep -qE 'go test' <<<"$content" && collect_unique quality_gates "go-test"
 
     local stages_json gates_json
     stages_json=$(arr_to_json stages)
