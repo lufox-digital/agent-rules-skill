@@ -57,7 +57,7 @@ Tests/
 - Test methods: `test` prefix or `@test` annotation
 - One assertion concept per test
 - Use data providers for multiple similar cases
-- Mock external services, never real HTTP calls
+- In unit and functional tests, mock external services, never real HTTP calls. An end-to-end test uses no mock
 <!-- AGENTS-GENERATED:END code-style -->
 
 <!-- AGENTS-GENERATED:START checklist -->

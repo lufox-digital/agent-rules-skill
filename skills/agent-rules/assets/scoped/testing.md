@@ -46,7 +46,7 @@
 - Use descriptive test names: `test_should_return_error_when_input_is_empty`
 - Avoid testing implementation details; focus on behavior
 - Keep tests independent - no shared mutable state
-- Mock external dependencies (network, filesystem, time)
+- In unit tests, mock external dependencies (network, filesystem, time)
 - Use table-driven tests for multiple similar cases
 <!-- AGENTS-GENERATED:END code-style -->
 
