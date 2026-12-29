@@ -86,6 +86,10 @@
 - Use **atomic commits** (one logical change per commit); preserve signatures, keep bisection useful
 - **Show test output as evidence before claiming work is complete** — never say "try again", "should work now", "tested", "verified", or "all green" without pasted command output
 - Before any edit, verify `pwd` resolves inside the intended repo worktree — not `.bare/`, not `~/.claude/skills/…`, not `~/.claude/plugins/cache/…` (those are read-only caches that get clobbered on update)
+- Write the smallest code that solves the stated problem: no extra option, no abstraction for a single use, no handling of a case that cannot happen. When 50 lines can do the work of your 200, write the 50
+- Before you introduce a pattern or follow a reviewer's suggestion, read one or two files for the same concern and match them. A file for another concern (build, test) is no precedent. Do it differently only after you showed that the existing way fails here
+- Remove only the leftovers of your own change. Report dead code that was there before
+- Comments, documentation and `AGENTS.md` files say what holds now; how it was before goes into the commit message. Changelogs, release notes, ADRs, migration notes, version markers (`@since`, `@deprecated`) and notes that name what replaced an old name keep the history
 - For upstream dependency fixes: run **full** test suite, not just affected tests
 - Force-push only with `--force-with-lease`
 - **Changelog:** {{CHANGELOG_RULE}}
@@ -97,11 +101,17 @@
 - Changing public API signatures
 - Running full e2e test suites
 - Repo-wide refactoring or rewrites
+- Rewriting code that works, also in one file — a bug fix stays a bug fix
+- Leaving out something that this file demands, because another rule collides with it
 - Operations that touch >3 repos (produce a dry-run plan first)
 
 ### Never Do
 - Commit secrets, credentials, or sensitive data
 - Modify vendor/, node_modules/, or generated files
+- Delete, disable, skip or weaken a test, a check or a validation to get a green result. A test that expects an error asserts it, so that the output stays clean
+- Assert on the behavior of a mock, or mock in an end-to-end test
+- Deliver a stub or a TODO in place of core functionality — say openly what is not done
+- Reset or regenerate a user's configuration (`.env`, overrides) — change only what was asked, and save a copy before a risky edit
 - Push directly to main/master branch — open a PR
 - Merge a PR before all review threads are resolved
 - Squash commits during merge or rebase unless the user explicitly asked
@@ -138,5 +148,5 @@
 > **Agents**: When you read or edit files in a listed directory, you **must** load its AGENTS.md first. It contains directory-specific conventions that override this root file.
 
 ## When instructions conflict
-The nearest `AGENTS.md` wins. Explicit user prompts override files.
+The nearest `AGENTS.md` wins. Explicit user prompts override files. When a general rule collides with a convention of this repository, follow the repository and say so in the pull request.
 {{LANGUAGE_SPECIFIC_CONFLICT_RESOLUTION}}
