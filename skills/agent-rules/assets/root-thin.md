@@ -87,7 +87,7 @@
 - **Show test output as evidence before claiming work is complete** — never say "try again", "should work now", "tested", "verified", or "all green" without pasted command output
 - Before any edit, verify `pwd` resolves inside the intended repo worktree — not `.bare/`, not `~/.claude/skills/…`, not `~/.claude/plugins/cache/…` (those are read-only caches that get clobbered on update)
 - Write the smallest code that solves the stated problem: no extra option, no abstraction for a single use, no handling of a case that cannot happen. When 50 lines can do the work of your 200, write the 50
-- Before you introduce a pattern or follow a reviewer's suggestion, read one or two files for the same concern and match them. A file for another concern (build, test) is no precedent. Do it differently only after you showed that the existing way fails here
+- Before you introduce a pattern or follow a reviewer's suggestion, read one or two files for the same concern and match them. A file for another concern (build, test) is no precedent. Do it differently only after you showed that the existing way fails here. When no such file exists, choose the pattern yourself and name it in the pull request
 - Remove only the leftovers of your own change. Report dead code that was there before
 - Comments, documentation and `AGENTS.md` files say what holds now; how it was before goes into the commit message. Changelogs, release notes, ADRs, migration notes, version markers (`@since`, `@deprecated`) and notes that name what replaced an old name keep the history
 - For upstream dependency fixes: run **full** test suite, not just affected tests
