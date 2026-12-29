@@ -25,7 +25,7 @@ Two clauses do the heavy lifting:
 
 ## Batch size
 
-Cap concurrent agents at ~4. Larger fan-outs trip the global rate limiter, and a throttled agent fails in ways that look like content problems. Batches of four across six waves cost less wall-clock than one wave of twenty that half-fails.
+Run at most three agents at the same time. Larger fan-outs trip the global rate limiter, and a throttled agent fails in ways that look like content problems. Small waves cost less wall-clock than one wave of twenty that half-fails.
 
 ## Verification in the main loop
 
