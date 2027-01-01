@@ -91,3 +91,6 @@ Go, PHP (Composer/Laravel/Symfony/TYPO3/Oro), TypeScript (React/Next/Vue/Node), 
 
 - [`agent-harness-skill`](https://github.com/lufox-digital/agent-harness-skill) — agent-readiness harness (CI enforcement).
 - [`skill-repo-skill`](https://github.com/lufox-digital/skill-repo-skill) — skill-repo structure (plugin.json, licensing, releases).
+
+For ADR and checkpoint traceability, use graph.py as described in
+[operational graph](references/operational-graph.md). Rebuild before an impact review.
