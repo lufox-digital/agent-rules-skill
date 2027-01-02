@@ -21,6 +21,32 @@ def load(name):
 
 
 class LifecycleTests(unittest.TestCase):
+    def test_markdown_snapshot_and_impact(self):
+        import sqlite3
+
+        graph = load("graph.py")
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "rules.md"
+            src.write_text(
+                "~~~~text\n```rule-json\nignored\n```\n~~~~\n"
+                '  ~~~ rule-json\n{"id":"a","type":"adr"}\n  ~~~~\n'
+                '```rule-json\n[{"id":"b","type":"rule","derived_from":["a"],'
+                '"verified_by":["c"],"implemented_by":["d"]},'
+                '{"id":"c","type":"check"},{"id":"d","type":"file"}]\n```\n'
+            )
+            graph["build"](db, [src])
+            db.execute("begin")
+            result = graph["query"](db, "impact", "a")
+            self.assertTrue(db.in_transaction)
+            db.rollback()
+            self.assertEqual(set(result["nodes"]), set("abcd"))
+            src.write_text(src.read_text() + "~~~rule-json\n{}")
+            with self.assertRaisesRegex(ValueError, "unclosed"):
+                graph["build"](db, [src])
+            self.assertEqual(result, graph["query"](db, "impact", "a"))
+
     def test_graph(self):
         import sqlite3
 

@@ -4,7 +4,7 @@
 name: agent-rules
 description: "Use when creating or updating AGENTS.md files, .github/copilot-instructions.md, or other AI agent rule files, onboarding AI agents to a project, standardizing agent documentation, or when anyone mentions AGENTS.md, agent rules, project onboarding, or codebase documentation for AI agents."
 license: "(MIT AND CC-BY-SA-4.0). See LICENSE-MIT and LICENSE-CC-BY-SA-4.0"
-compatibility: "Requires bash 4.3+, jq 1.7+, git 2.0+."
+compatibility: "Requires bash 4.3+, jq 1.7+, git 2.0+. Optional graph queries require uv and Python 3.11+."
 metadata:
   author: Lufox Digital GmbH
   version: "4.2.0"
@@ -26,7 +26,7 @@ Generate and maintain AGENTS.md files following the [agents.md convention](https
 
 ## Scripts
 
-Call every script by its full path: `bash ${CLAUDE_SKILL_DIR}/scripts/<name> PATH`. Calling one relative to the working directory is not covered by the frontmatter rule and raises a permission prompt per call.
+Call every shell script by its full path: `bash ${CLAUDE_SKILL_DIR}/scripts/<name> PATH`. Calling one relative to the working directory is not covered by the frontmatter rule and raises a permission prompt per call.
 
 | Script | Purpose |
 |--------|---------|
@@ -92,5 +92,9 @@ Go, PHP (Composer/Laravel/Symfony/TYPO3/Oro), TypeScript (React/Next/Vue/Node), 
 - [`agent-harness-skill`](https://github.com/lufox-digital/agent-harness-skill) — agent-readiness harness (CI enforcement).
 - [`skill-repo-skill`](https://github.com/lufox-digital/skill-repo-skill) — skill-repo structure (plugin.json, licensing, releases).
 
-For ADR and checkpoint traceability, use graph.py as described in
-[operational graph](references/operational-graph.md). Rebuild before an impact review.
+For ADR and checkpoint traceability, follow the
+[operational graph](references/operational-graph.md) guide. Rebuild before an impact review.
+
+```bash
+PY=$(env -u VIRTUAL_ENV -u CONDA_PREFIX uv python find --system --directory "${CLAUDE_SKILL_DIR}" ">=3.11") && env -u VIRTUAL_ENV -u CONDA_PREFIX uv run --python "$PY" "${CLAUDE_SKILL_DIR}/scripts/graph.py" rules.sqlite build rules.md
+```

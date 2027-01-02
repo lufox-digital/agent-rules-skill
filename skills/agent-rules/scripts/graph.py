@@ -24,14 +24,31 @@ REL = [
 ]
 
 
+def markdown_blocks(source):
+    lines = iter(source.splitlines())
+    for line in lines:
+        match = re.fullmatch(r" {0,3}(`{3,}|~{3,})(.*)", line)
+        if not match:
+            continue
+        marker, info = match.groups()
+        if marker.startswith("`") and "`" in info:
+            continue
+        end = re.compile(r" {0,3}" + marker + marker[0] + r"*[ \t]*")
+        block = []
+        for content in lines:
+            if end.fullmatch(content):
+                break
+            block.append(content)
+        else:
+            raise ValueError("unclosed Markdown fence")
+        if info.strip() == "rule-json":
+            yield "\n".join(block)
+
+
 def records(paths):
     for path in sorted(paths):
         source = path.read_text(encoding="utf-8")
-        blocks = (
-            re.findall(r"^```rule-json\n(.*?)^```", source, re.MULTILINE | re.DOTALL)
-            if path.suffix == ".md"
-            else [source]
-        )
+        blocks = markdown_blocks(source) if path.suffix.lower() == ".md" else [source]
         for block in blocks:
             data = json.loads(block)
             yield from data if isinstance(data, list) else [data]
@@ -76,6 +93,14 @@ def build(db, paths):
 
 
 def query(db, action, key):
+    db.execute("savepoint graph_snapshot")
+    try:
+        return read_snapshot(db, action, key)
+    finally:
+        db.execute("release graph_snapshot")
+
+
+def read_snapshot(db, action, key):
     nodes = {row[0]: row[1:] for row in db.execute("select * from node order by id")}
     edges = list(db.execute("select * from edge order by src,rel,dst"))
     if action == "check":
@@ -98,7 +123,9 @@ def traverse(nodes, edges, action, key):
     while todo:
         current = todo.pop()
         for src, rel, dst in edges:
-            if current == src and action != "impact":
+            if current == src and (
+                action != "impact" or rel in ("verified_by", "implemented_by")
+            ):
                 other = dst
             elif current == dst and action != "why":
                 other = src
