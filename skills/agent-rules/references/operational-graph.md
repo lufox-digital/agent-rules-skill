@@ -2,7 +2,7 @@
 <!-- SPDX-FileCopyrightText: Lufox Digital GmbH -->
 # Operational graph
 
-Provide graph.py a dedicated local SQLite filename, then build and an explicit
+Provide graph.py an ignored .sqlite file under the working directory, then build and an explicit
 list of reviewed JSON files or Markdown files with fenced rule-json blocks.
 Use an object or array per block. Declare skill and topic nodes too.
 

@@ -86,6 +86,10 @@ def query(db, action, key):
         return [n for n in nodes if key.lower() in n.lower()]
     if key not in nodes:
         raise ValueError("unknown id")
+    return traverse(nodes, edges, action, key)
+
+
+def traverse(nodes, edges, action, key):
     seen = {key}
     links = set()
     todo = [key]
@@ -114,7 +118,14 @@ if __name__ == "__main__":
     )
     parser.add_argument("items", nargs="*")
     args = parser.parse_args()
-    db = sqlite3.connect(args.database)
+    database = args.database.resolve()
+    if (
+        not database.is_relative_to(Path.cwd())
+        or args.database.is_symlink()
+        or database.suffix != ".sqlite"
+    ):
+        parser.error("use a dedicated .sqlite file inside the working directory")
+    db = sqlite3.connect(database, uri=False)
     if args.action == "build":
         if not args.items:
             parser.error("provide source files")
