@@ -9,7 +9,6 @@
 
 import argparse
 import json
-import re
 import sqlite3
 from pathlib import Path
 
@@ -24,24 +23,32 @@ REL = [
 ]
 
 
+def fence(line):
+    text = line.lstrip(" ")
+    if len(line) - len(text) > 3 or not text.startswith(("```", "~~~")):
+        return None
+    rest = text.lstrip(text[0])
+    if text[0] == "`" and "`" in rest:
+        return None
+    return text[: len(text) - len(rest)], rest.strip()
+
+
 def markdown_blocks(source):
     lines = iter(source.splitlines())
     for line in lines:
-        match = re.fullmatch(r" {0,3}(`{3,}|~{3,})(.*)", line)
-        if not match:
+        opening = fence(line)
+        if not opening:
             continue
-        marker, info = match.groups()
-        if marker.startswith("`") and "`" in info:
-            continue
-        end = re.compile(r" {0,3}" + marker + marker[0] + r"*[ \t]*")
+        marker, info = opening
         block = []
         for content in lines:
-            if end.fullmatch(content):
+            closing = fence(content)
+            if closing and closing[0].startswith(marker) and not closing[1]:
                 break
             block.append(content)
         else:
             raise ValueError("unclosed Markdown fence")
-        if info.strip() == "rule-json":
+        if info == "rule-json":
             yield "\n".join(block)
 
 
