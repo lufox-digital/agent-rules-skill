@@ -26,4 +26,7 @@ After building, use the same filename followed by check, export, search TERM,
 related ID, impact ID or why ID. Impact walks incoming dependencies and follows outgoing verified_by and implemented_by links. Why walks
 outgoing links. Check graph impact before changing an ADR. Supply applicable
 reviews to the harness policy and include affected tests in the change suite.
+Build into a new file for the first run. A rebuild requires a marked graph
+index with only the node and edge tables. For an older unmarked index,
+choose a new path and rebuild from the reviewed sources.
 Keep SQLite and private notes out of the committed source.

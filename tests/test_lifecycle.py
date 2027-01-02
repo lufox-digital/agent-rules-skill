@@ -77,6 +77,23 @@ class LifecycleTests(unittest.TestCase):
                 self.assertEqual(cli(*args).returncode, 2)
             self.assertEqual(cli("why", "a").returncode, 0)
 
+    def test_foreign_database(self):
+        import sqlite3
+
+        graph = load("graph.py")
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        db.execute("create table node(id text primary key, name text, status text)")
+        db.execute("insert into node values ('keep','original','active')")
+        db.commit()
+        original = list(db.iterdump())
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "rules.json"
+            src.write_text('{"id":"a","type":"rule"}')
+            with self.assertRaisesRegex(ValueError, "foreign"):
+                graph["build"](db, [src])
+        self.assertEqual(list(db.iterdump()), original)
+
     def test_graph(self):
         import sqlite3
 

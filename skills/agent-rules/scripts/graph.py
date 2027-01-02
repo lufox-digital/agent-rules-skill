@@ -61,9 +61,27 @@ def records(paths):
             yield from data if isinstance(data, list) else [data]
 
 
+GRAPH_ID = 0x4C584752  # LXGR, SQLite application_id
+
+
+def check_destination(db):
+    identity = db.execute("pragma application_id").fetchone()[0]
+    objects = set(
+        db.execute(
+            "select type, name from sqlite_schema where name not glob 'sqlite_*'"
+        )
+    )
+    if not identity and not objects:
+        db.execute(f"pragma application_id={GRAPH_ID}")
+    elif identity != GRAPH_ID or objects != {("table", "node"), ("table", "edge")}:
+        raise ValueError("foreign database: choose a new graph file")
+
+
 def build(db, paths):
     db.execute("pragma foreign_keys=on")
     with db:
+        db.execute("begin immediate")
+        check_destination(db)
         db.execute(
             "create table if not exists node(id text primary key, type text, status text)"
         )
