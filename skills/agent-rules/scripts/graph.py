@@ -161,12 +161,19 @@ if __name__ == "__main__":
         or database.suffix != ".sqlite"
     ):
         parser.error("use a dedicated .sqlite file inside the working directory")
-    db = sqlite3.connect(database, uri=False)
     if args.action == "build":
         if not args.items:
             parser.error("provide source files")
+        db = sqlite3.connect(database)
         build(db, map(Path, args.items))
         args.action = "check"
+    else:
+        expected = 0 if args.action in ("check", "export") else 1
+        if len(args.items) != expected or any(not item.strip() for item in args.items):
+            parser.error(f"{args.action} requires {expected} argument(s)")
+        if not database.is_file():
+            parser.error(f"missing graph database: {database.name}")
+        db = sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)
     print(
         json.dumps(query(db, args.action, next(iter(args.items), "")), sort_keys=True)
     )

@@ -47,6 +47,36 @@ class LifecycleTests(unittest.TestCase):
                 graph["build"](db, [src])
             self.assertEqual(result, graph["query"](db, "impact", "a"))
 
+    def test_query_arguments(self):
+        import subprocess
+        import sys
+
+        script = (
+            Path(__file__).resolve().parents[1] / "skills/agent-rules/scripts/graph.py"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+
+            def cli(*args):
+                return subprocess.run(
+                    [sys.executable, script, "index.sqlite", *args],
+                    cwd=tmp,
+                    capture_output=True,
+                    check=False,
+                )
+
+            self.assertEqual(cli("check").returncode, 2)
+            self.assertFalse((Path(tmp) / "index.sqlite").exists())
+            (Path(tmp) / "a.json").write_text('{"id":"a","type":"rule"}')
+            self.assertEqual(cli("build", "a.json").returncode, 0)
+            for args in (
+                ("why", "a", "b"),
+                ("search", ""),
+                ("impact",),
+                ("check", "x"),
+            ):
+                self.assertEqual(cli(*args).returncode, 2)
+            self.assertEqual(cli("why", "a").returncode, 0)
+
     def test_graph(self):
         import sqlite3
 
