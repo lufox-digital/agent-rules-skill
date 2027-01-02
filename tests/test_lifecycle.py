@@ -46,6 +46,10 @@ class LifecycleTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 graph["build"](db, [src])
             self.assertEqual(expected, graph["query"](db, "export", ""))
+            src.write_text("[]")
+            with self.assertRaisesRegex(ValueError, "empty"):
+                graph["build"](db, [src])
+            self.assertEqual(expected, graph["query"](db, "export", ""))
 
 
 if __name__ == "__main__":

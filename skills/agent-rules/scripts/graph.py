@@ -64,6 +64,8 @@ def build(db, paths):
                 if not isinstance(r.get(rel, []), list):
                     raise TypeError(rel)
                 edges.extend((r["id"], rel, dst) for dst in r.get(rel, []))
+        if not db.execute("select 1 from node limit 1").fetchone():
+            raise ValueError("empty graph source")
         for edge in sorted(edges):
             if not db.execute("select 1 from node where id=?", (edge[2],)).fetchone():
                 raise ValueError(f"broken reference {edge}")
