@@ -72,7 +72,7 @@ def check_destination(db):
         )
     )
     if not identity and not objects:
-        db.execute(f"pragma application_id={GRAPH_ID}")
+        db.execute("pragma application_id=0x4C584752")
     elif identity != GRAPH_ID or objects != {("table", "node"), ("table", "edge")}:
         raise ValueError("foreign database: choose a new graph file")
 

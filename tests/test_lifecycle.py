@@ -68,6 +68,9 @@ class LifecycleTests(unittest.TestCase):
             self.assertFalse((Path(tmp) / "index.sqlite").exists())
             (Path(tmp) / "a.json").write_text('{"id":"a","type":"rule"}')
             self.assertEqual(cli("build", "a.json").returncode, 0)
+            self.assertEqual(
+                cli("build", "a.json").returncode, 0
+            )  # Reuse our marked file.
             for args in (
                 ("why", "a", "b"),
                 ("search", ""),
